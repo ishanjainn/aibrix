@@ -136,7 +136,7 @@ Routing strategy names use hyphens, for example `least-request`, `load-balance`,
 | `prefill-engine` | 8001 | Prefill engine (P/D mode) |
 | `decode-engine` | 8002 | Decode engine (P/D mode) |
 | `metadata-service` | 8090 | Model registry and file management |
-| `redis` | 6379 | State storage (configurable: set `REDIS_IMAGE=valkey/valkey:8-alpine` for Valkey) |
+| `redis` | 6379 | State storage (configurable: set `REDIS_IMAGE` for Valkey or Dragonfly, and `REDIS_SERVER_ARGS` to change the server flags) |
 
 ## Endpoints
 
@@ -174,6 +174,15 @@ docker compose up -d
 
 # Start with Valkey instead of Redis (OSS-licensed, BSD-3)
 REDIS_IMAGE=valkey/valkey:8-alpine REDIS_SERVER_CMD=valkey-server REDIS_CLI_CMD=valkey-cli docker compose up -d
+
+# Start with Dragonfly instead of Redis (Redis-compatible, drop-in for the metadata store).
+# Dragonfly does not accept the Redis --appendonly and --maxmemory-policy flags, so
+# override the server arguments. It needs 256MiB of --maxmemory per proactor thread.
+REDIS_IMAGE=docker.dragonflydb.io/dragonflydb/dragonfly:v2.1.0 \
+REDIS_SERVER_CMD=dragonfly \
+REDIS_SERVER_ARGS="--proactor_threads=2 --maxmemory 1gb --cache_mode=true" \
+REDIS_CLI_CMD=/usr/local/bin/healthcheck.sh \
+docker compose up -d
 
 # Start (P/D mode)
 docker compose --profile pd up -d
